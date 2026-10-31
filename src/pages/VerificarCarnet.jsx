@@ -280,10 +280,7 @@ function VerificarCarnet() {
             💡 <strong>Tip:</strong> Prueba con estas cédulas:
           </p>
           <ul className="text-sm text-blue-700 mt-2 ml-6 list-disc">
-            <li><strong>0504554924</strong> - CHACHA GALLARDO (sancionado)</li>
-            <li><strong>0550030357</strong> - TOAQUIZA CHICAIZA (roja directa)</li>
-            <li><strong>0502702905</strong> - NETO LEMA (doble amarilla)</li>
-            <li><strong>0504432451</strong> - ELIZALDE SEGOVIA (limpio)</li>
+            <li><strong>1234567890</strong> - BRAGUETA SUELTA ARMANDO BRONCAS</li>            
           </ul>
         </div>
       )}
