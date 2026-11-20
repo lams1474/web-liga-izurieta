@@ -8,13 +8,45 @@ function Calendario() {
   const [disciplina, setDisciplina] = useState('futbol')
   const [categoria, setCategoria] = useState('hombres')
   const [vista, setVista] = useState('proximos') // 'proximos' o 'resultados'
+  
+  // Nuevos estados para las categorías dinámicas
+  const [categorias, setCategorias] = useState([])
+  const [cargandoCategorias, setCargandoCategorias] = useState(true)
 
+  // 1. Cargar las categorías disponibles desde la tabla 'etapas'
+  useEffect(() => {
+    async function cargarCategorias() {
+      try {
+        const { data, error } = await supabase
+          .from('etapas')
+          .select('categoria')
+          .eq('activa', true)
+        
+        if (error) throw error
+        
+        // Extraer categorías únicas y ordenarlas
+        const unicas = [...new Set((data || []).map(e => e.categoria))]
+        setCategorias(unicas)
+        
+        // Si la categoría actual no está en la lista, seleccionar la primera
+        if (unicas.length > 0 && !unicas.includes(categoria)) {
+          setCategoria(unicas[0])
+        }
+      } catch (err) {
+        console.error("Error cargando categorías:", err)
+      } finally {
+        setCargandoCategorias(false)
+      }
+    }
+    cargarCategorias()
+  }, [categoria])
+
+  // 2. Cargar los partidos según la disciplina y categoría seleccionada
   useEffect(() => {
     async function cargarPartidos() {
       setCargando(true)
       setError(null)
 
-      // Traer todos los partidos de la disciplina/categoría
       const { data, error } = await supabase
         .from('partidos')
         .select(`
@@ -76,7 +108,6 @@ function Calendario() {
   // Separar por estado
   const proximos = partidos.filter((p) => !p.jugado)
   const resultados = partidos.filter((p) => p.jugado)
-
   const partidosMostrados = vista === 'proximos' ? proximos : resultados
 
   const formatearFecha = (fechaISO) => {
@@ -115,10 +146,17 @@ function Calendario() {
             value={categoria}
             onChange={(e) => setCategoria(e.target.value)}
             className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-liga-azul"
+            disabled={cargandoCategorias}
           >
-            <option value="hombres">Hombres</option>
-            <option value="mujeres">Mujeres</option>
-            <option value="sub12">Sub-12</option>
+            {cargandoCategorias ? (
+              <option>Cargando...</option>
+            ) : (
+              categorias.map(cat => (
+                <option key={cat} value={cat}>
+                  {cat.charAt(0).toUpperCase() + cat.slice(1)}
+                </option>
+              ))
+            )}
           </select>
         </div>
       </div>
