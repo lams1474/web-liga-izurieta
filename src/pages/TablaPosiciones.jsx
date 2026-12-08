@@ -8,6 +8,31 @@ function TablaPosiciones() {
   const [disciplina, setDisciplina] = useState('futbol')
   const [categoria, setCategoria] = useState('hombres')
 
+  // Estado para las categorías dinámicas
+  const [categorias, setCategorias] = useState([])
+  const [cargandoCategorias, setCargandoCategorias] = useState(true)
+
+  // 1. Cargar las categorías disponibles desde 'etapas'
+  useEffect(() => {
+    async function cargarCategorias() {
+      try {
+        const { data, error } = await supabase.from('etapas').select('categoria').eq('activa', true)
+        if (error) throw error
+        const unicas = [...new Set((data || []).map(e => e.categoria))]
+        setCategorias(unicas)
+        if (unicas.length > 0 && !unicas.includes(categoria)) {
+          setCategoria(unicas[0])
+        }
+      } catch (err) {
+        console.error("Error cargando categorías:", err)
+      } finally {
+        setCargandoCategorias(false)
+      }
+    }
+    cargarCategorias()
+  }, [categoria])
+
+  // 2. Cargar la tabla según disciplina/categoría
   useEffect(() => {
     async function cargarTabla() {
       setCargando(true)
@@ -23,10 +48,9 @@ function TablaPosiciones() {
         setError(error.message)
         setTabla([])
       } else {
-        // Ordenar por puntos desc, dg desc, gf desc
         const ordenada = (data || []).sort((a, b) => {
           if (b.pts !== a.pts) return b.pts - a.pts
-          if (b.dg !== a.dg) return b.dg - a.dg
+          if (b.dif !== a.dif) return b.dif - a.dif
           if (b.gf !== a.gf) return b.gf - a.gf
           return a.equipo.localeCompare(b.equipo)
         })
@@ -40,9 +64,7 @@ function TablaPosiciones() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold text-liga-azul mb-6">
-        Tabla de Posiciones
-      </h1>
+      <h1 className="text-3xl font-bold text-liga-azul mb-6">Tabla de Posiciones</h1>
 
       {/* Selectores */}
       <div className="bg-white rounded-lg shadow-lg p-4 mb-6 flex flex-wrap gap-4 items-center">
@@ -65,10 +87,17 @@ function TablaPosiciones() {
             value={categoria}
             onChange={(e) => setCategoria(e.target.value)}
             className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-liga-azul"
+            disabled={cargandoCategorias}
           >
-            <option value="hombres">Hombres</option>
-            <option value="mujeres">Mujeres</option>
-            <option value="sub12">Sub-12</option>
+            {cargandoCategorias ? (
+              <option>Cargando...</option>
+            ) : (
+              categorias.map(cat => (
+                <option key={cat} value={cat}>
+                  {cat.charAt(0).toUpperCase() + cat.slice(1).replace('_', ' ')}
+                </option>
+              ))
+            )}
           </select>
         </div>
       </div>
@@ -86,15 +115,14 @@ function TablaPosiciones() {
         </div>
       )}
 
-      {/* Tabla */}
+      {/* Sin equipos */}
       {!cargando && !error && tabla.length === 0 && (
         <div className="bg-white rounded-lg shadow-lg p-6 text-center">
-          <p className="text-gray-500">
-            No hay equipos registrados en {disciplina} / {categoria}.
-          </p>
+          <p className="text-gray-500">No hay equipos registrados en {disciplina} / {categoria}.</p>
         </div>
       )}
 
+      {/* Tabla */}
       {!cargando && !error && tabla.length > 0 && (
         <div className="bg-white rounded-lg shadow-lg overflow-hidden">
           <table className="w-full">
@@ -109,9 +137,7 @@ function TablaPosiciones() {
                 <th className="px-3 py-3 text-center text-sm font-semibold">GF</th>
                 <th className="px-3 py-3 text-center text-sm font-semibold">GC</th>
                 <th className="px-3 py-3 text-center text-sm font-semibold">DG</th>
-                <th className="px-3 py-3 text-center text-sm font-semibold bg-liga-rojo">
-                  PTS
-                </th>
+                <th className="px-3 py-3 text-center text-sm font-semibold bg-liga-rojo">PTS</th>
               </tr>
             </thead>
             <tbody>
@@ -122,9 +148,7 @@ function TablaPosiciones() {
                     index === 0 ? 'bg-liga-amarillo/20' : ''
                   }`}
                 >
-                  <td className="px-3 py-3 font-bold text-gray-700">
-                    {index + 1}
-                  </td>
+                  <td className="px-3 py-3 font-bold text-gray-700">{index + 1}</td>
                   <td className="px-3 py-3 font-semibold text-gray-800">
                     {equipo.equipo}
                     {index === 0 && (
@@ -140,11 +164,9 @@ function TablaPosiciones() {
                   <td className="px-3 py-3 text-center text-gray-700">{equipo.gf}</td>
                   <td className="px-3 py-3 text-center text-gray-700">{equipo.gc}</td>
                   <td className="px-3 py-3 text-center text-gray-700">
-                    {equipo.dg > 0 ? `+${equipo.dg}` : equipo.dg}
+                    {equipo.dif > 0 ? `+${equipo.dif}` : equipo.dif}
                   </td>
-                  <td className="px-3 py-3 text-center font-bold text-liga-azul bg-gray-50">
-                    {equipo.pts}
-                  </td>
+                  <td className="px-3 py-3 text-center font-bold text-liga-azul bg-gray-50">{equipo.pts}</td>
                 </tr>
               ))}
             </tbody>
